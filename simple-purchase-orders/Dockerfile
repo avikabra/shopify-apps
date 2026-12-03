@@ -17,6 +17,12 @@ COPY prisma ./prisma/
 COPY src ./src
 COPY data ./data
 COPY media ./media
+
+# Binary media (screencast) is stored in the repo as base64 text chunks
+# (media-b64/) because the GitHub sync path is text-only. Reassemble here.
+COPY media-b64 ./media-b64
+RUN for p in media-b64/*.b64.000; do n=$(basename "$p" | sed 's/\.b64\.000$//'); cat media-b64/$n.b64.* | base64 -d > media/$n; done
+
 RUN npx prisma generate
 
 # Compile backend (prisma generate + tsc -> dist/)
