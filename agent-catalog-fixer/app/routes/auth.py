@@ -66,19 +66,24 @@ def auth_callback(
         if not code or not shop_domain:
             raise HTTPException(400, "Missing OAuth code or shop.")
         # Token exchange (legacy install flow fallback).
-        resp = httpx.post(
-            f"{_shop_url(shop_domain)}/admin/oauth/access_token",
-            data={
-                "client_id": settings.shopify_api_key,
-                "client_secret": settings.shopify_api_secret,
-                "code": code,
-                # Shopify rejects non-expiring offline tokens for the
-                # Admin API; request an expiring token + refresh token.
-                "expiring": "1",
-            },
-            timeout=30,
-        )
-        resp.raise_for_status()
+        try:
+            resp = httpx.post(
+                f"{_shop_url(shop_domain)}/admin/oauth/access_token",
+                data={
+                    "client_id": settings.shopify_api_key,
+                    "client_secret": settings.shopify_api_secret,
+                    "code": code,
+                    # Shopify rejects non-expiring offline tokens for the
+                    # Admin API; request an expiring token + refresh token.
+                    "expiring": "1",
+                },
+                timeout=30,
+            )
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            # Surface Shopify's refusal as a clean 502 (matching the other
+            # apps) instead of an unhandled 500 page during install.
+            raise HTTPException(502, f"Token exchange failed: {exc}") from exc
         token_payload = resp.json()
         access_token = token_payload["access_token"]
         refresh_token = token_payload.get("refresh_token")
