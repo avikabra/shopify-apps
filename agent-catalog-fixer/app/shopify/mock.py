@@ -112,8 +112,8 @@ class MockShopifyClient:
         p["description_html"] = description_html
         return True
 
-    def update_variant_barcode(self, variant_id: str, barcode: str) -> bool:
-        self.calls.append(("update_variant_barcode", variant_id, barcode))
+    def update_variant_barcode(self, product_id: str, variant_id: str, barcode: str) -> bool:
+        self.calls.append(("update_variant_barcode", product_id, variant_id, barcode))
         for p in self._products.values():
             for v in p["variants"]:
                 if v["id"] == str(variant_id):

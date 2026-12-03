@@ -17,6 +17,31 @@ function mockFetchOnce(json: unknown, ok = true) {
   );
 }
 
+/** Stub fetch to return each queued response in order (last one repeats). */
+function mockFetchSequence(responses: unknown[]) {
+  let i = 0;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      const json = responses[Math.min(i++, responses.length - 1)];
+      return {
+        ok: true,
+        text: async () => JSON.stringify(json),
+        json: async () => json,
+      };
+    }),
+  );
+}
+
+/** Find the fetch call whose GraphQL body mentions `needle`. */
+function callWith(needle: string) {
+  const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
+  const call = fetchMock.mock.calls.find((c) =>
+    String((c[1] as { body: string }).body).includes(needle),
+  ) as [string, { body: string; headers: Record<string, string> }];
+  return call;
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -69,14 +94,17 @@ describe('hasActiveSubscription', () => {
 
 describe('createSubscription', () => {
   it('sends the starter mutation and returns the confirmation URL', async () => {
-    mockFetchOnce({
-      data: {
-        appSubscriptionCreate: {
-          confirmationUrl: 'https://shopify.com/confirm/123',
-          userErrors: [],
+    mockFetchSequence([
+      { data: { shop: { plan: { partnerDevelopment: true } } } },
+      {
+        data: {
+          appSubscriptionCreate: {
+            confirmationUrl: 'https://shopify.com/confirm/123',
+            userErrors: [],
+          },
         },
       },
-    });
+    ]);
     const url = await createSubscription(
       'shop.myshopify.com',
       'token',
@@ -85,28 +113,31 @@ describe('createSubscription', () => {
     );
     expect(url).toBe('https://shopify.com/confirm/123');
 
-    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
-    const [calledUrl, init] = fetchMock.mock.calls[0] as [string, { body: string; headers: Record<string, string> }];
+    const [calledUrl, init] = callWith('appSubscriptionCreate');
     expect(calledUrl).toContain('shop.myshopify.com/admin/api/');
     expect(init.headers['X-Shopify-Access-Token']).toBe('token');
     const payload = JSON.parse(init.body);
     expect(payload.variables.name).toContain('Starter');
     expect(payload.variables.trialDays).toBe(14);
     expect(payload.variables.returnUrl).toContain('/api/billing/callback');
+    // Development store -> test charge, so the confirmation page can be
+    // approved without a payment method on file.
+    expect(payload.variables.test).toBe(true);
     const pricing = payload.variables.lineItems[0].plan.appRecurringPricingDetails;
     expect(pricing.price).toEqual({ amount: 9, currencyCode: 'USD' });
     expect(pricing.interval).toBe('EVERY_30_DAYS');
   });
 
-  it('prices growth at $19', async () => {
-    mockFetchOnce({
-      data: { appSubscriptionCreate: { confirmationUrl: 'https://x', userErrors: [] } },
-    });
+  it('prices growth at $19 and keeps real stores on live charges', async () => {
+    mockFetchSequence([
+      { data: { shop: { plan: { partnerDevelopment: false } } } },
+      { data: { appSubscriptionCreate: { confirmationUrl: 'https://x', userErrors: [] } } },
+    ]);
     await createSubscription('shop.myshopify.com', 'token', 'growth', 'https://app.example.com/cb');
-    const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>;
-    const [, init] = fetchMock.mock.calls[0] as [string, { body: string }];
+    const [, init] = callWith('appSubscriptionCreate');
     const payload = JSON.parse(init.body);
     expect(payload.variables.lineItems[0].plan.appRecurringPricingDetails.price.amount).toBe(19);
+    expect(payload.variables.test).toBe(false);
   });
 
   it('throws when Shopify reports userErrors', async () => {

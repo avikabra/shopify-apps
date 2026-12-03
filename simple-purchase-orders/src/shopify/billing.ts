@@ -51,17 +51,51 @@ export async function hasActiveSubscription(
   return (await getActiveSubscriptions(shop, accessToken)).length > 0;
 }
 
+const SHOP_PLAN_QUERY = `
+  query ShopPlan {
+    shop {
+      plan {
+        partnerDevelopment
+      }
+    }
+  }
+`;
+
+/**
+ * Whether the shop is a Partner development store. Charges for dev stores
+ * must be created with test: true — without it Shopify treats the charge
+ * as real and the confirmation page demands a payment method the store
+ * does not have (blocking subscribe entirely). Real merchant stores keep
+ * test: false. Any lookup failure falls back to false (a real charge),
+ * never the other way around.
+ */
+export async function isDevelopmentStore(
+  shop: string,
+  accessToken: string,
+): Promise<boolean> {
+  try {
+    const data = await graphqlAdmin<{
+      shop?: { plan?: { partnerDevelopment?: boolean } };
+    }>(shop, accessToken, SHOP_PLAN_QUERY);
+    return data.shop?.plan?.partnerDevelopment === true;
+  } catch {
+    return false;
+  }
+}
+
 const CREATE_SUBSCRIPTION_MUTATION = `
   mutation CreateSubscription(
     $name: String!
     $returnUrl: URL!
     $trialDays: Int!
+    $test: Boolean
     $lineItems: [AppSubscriptionLineItemInput!]!
   ) {
     appSubscriptionCreate(
       name: $name
       returnUrl: $returnUrl
       trialDays: $trialDays
+      test: $test
       lineItems: $lineItems
     ) {
       confirmationUrl
@@ -82,6 +116,7 @@ export async function createSubscription(
   returnUrl: string,
 ): Promise<string> {
   const p = PLANS[plan];
+  const test = await isDevelopmentStore(shop, accessToken);
   const data = await graphqlAdmin<{
     appSubscriptionCreate: {
       confirmationUrl: string | null;
@@ -91,6 +126,7 @@ export async function createSubscription(
     name: `${config.appName} — ${p.name}`,
     returnUrl,
     trialDays: p.trialDays,
+    test,
     lineItems: [
       {
         plan: {

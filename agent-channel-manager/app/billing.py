@@ -20,7 +20,7 @@ In mock/dev mode the Shopify calls are simulated by MockShopifyClient.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
@@ -101,6 +101,7 @@ def sync_subscription_to_shop(
         shop.plan = Plan.FREE
         shop.app_subscription_id = None
         shop.subscription_status = sub.status if sub else None
+        shop.trial_ends_at = None
         db.commit()
         return Plan.FREE
 
@@ -109,7 +110,7 @@ def sync_subscription_to_shop(
     shop.app_subscription_id = sub.id
     shop.subscription_status = sub.status
     if sub.trial_days and not shop.trial_ends_at:
-        shop.trial_ends_at = datetime.now(timezone.utc)
+        shop.trial_ends_at = datetime.now(timezone.utc) + timedelta(days=sub.trial_days)
     db.commit()
     log.info(
         "Billing synced for shop %s: plan=%s sub=%s status=%s",

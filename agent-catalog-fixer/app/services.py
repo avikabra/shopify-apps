@@ -190,7 +190,7 @@ class CatalogService:
             barcode = (v.get("barcode") or "").strip()
             if not barcode or not gtin_check_digit_ok(barcode):
                 new_code = generate_gtin12()
-                if self.shopify.update_variant_barcode(v["id"], new_code):
+                if self.shopify.update_variant_barcode(str(product["id"]), v["id"], new_code):
                     fixed += 1
         if not fixed:
             return False, "No variants needed a barcode."

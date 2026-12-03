@@ -105,6 +105,7 @@ def sync_subscription_to_shop(
         shop.plan = Plan.FREE
         shop.app_subscription_id = None
         shop.subscription_status = sub.status if sub else None
+        shop.trial_ends_at = None
         db.commit()
         return Plan.FREE
 

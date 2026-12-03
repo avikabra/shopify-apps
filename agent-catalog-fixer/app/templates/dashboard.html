@@ -31,6 +31,13 @@
     <span class="pill" data-issue="{{ code }}">{{ code }} ({{ count }})</span>
     {% endfor %}
   </div>
+  {% if plan == 'pro' %}
+  <div class="row-actions" style="margin-top: 10px">
+    {% for code in bulk_fixable %}{% if issue_counts.get(code) %}
+    <button class="secondary" data-bulk="{{ code }}">Bulk fix: {{ code }} ({{ issue_counts[code] }})</button>
+    {% endif %}{% endfor %}
+  </div>
+  {% endif %}
 </div>
 {% endif %}
 
@@ -68,6 +75,27 @@
 
 {% block scripts %}
 <script>
+const ISSUE_PRODUCTS = {
+  {% for code in bulk_fixable %}
+  "{{ code }}": [{% for a in rows %}{% if code in a.issue_codes.split(',') %}"{{ a.product_id }}",{% endif %}{% endfor %}],
+  {% endfor %}
+};
+document.querySelectorAll('button[data-bulk]').forEach(b => {
+  b.addEventListener('click', async () => {
+    const code = b.dataset.bulk;
+    const pids = ISSUE_PRODUCTS[code] || [];
+    if (!pids.length) { toast('No products need that fix.'); return; }
+    b.disabled = true; b.textContent = 'Fixing…';
+    const r = await api('/api/bulk-fix', {method: 'POST', body: JSON.stringify({fix_code: code, product_ids: pids})});
+    if (typeof r.applied === 'number') {
+      toast(`Bulk fix ${code}: ${r.applied} applied, ${r.failed} failed`);
+      location.reload();
+    } else {
+      toast(`Not applied: ${r.detail || 'Bulk fix failed'}`);
+      b.disabled = false; b.textContent = `Bulk fix: ${code}`;
+    }
+  });
+});
 document.getElementById('run-audit').addEventListener('click', async (e) => {
   e.target.disabled = true; e.target.textContent = 'Auditing…';
   const r = await api('/api/audit/run', {method: 'POST'});

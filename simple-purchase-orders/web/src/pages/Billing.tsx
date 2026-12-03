@@ -51,9 +51,27 @@ export default function Billing() {
 
   useEffect(load, [api]);
 
-  const startPlan = (planKey: string) => {
-    // Shopify's billing confirmation must open in the top frame.
-    window.top!.location.href = `/api/billing/start?plan=${planKey}`;
+  const startPlan = async (planKey: string) => {
+    // Ask the API for the charge confirmation URL with an authenticated
+    // fetch (a top-level navigation to the API route carries no session
+    // token and renders a blank page), then send the TOP frame to the
+    // confirmation URL — Shopify's charge page refuses to be framed.
+    setBusy(planKey);
+    setError(null);
+    try {
+      const data = await api<{ confirmationUrl?: string }>(
+        `/api/billing/start?plan=${planKey}`,
+      );
+      if (data.confirmationUrl) {
+        window.top!.location.href = data.confirmationUrl;
+        return;
+      }
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start the plan change');
+    } finally {
+      setBusy(null);
+    }
   };
 
   const downgrade = async () => {
@@ -133,6 +151,7 @@ export default function Billing() {
                           <Button
                             variant="primary"
                             onClick={() => startPlan(p.key)}
+                            loading={busy === p.key}
                             disabled={busy !== null}
                           >
                             Upgrade to {p.name}

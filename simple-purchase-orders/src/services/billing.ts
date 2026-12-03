@@ -45,7 +45,11 @@ export async function countTrackedSkus(shopId: string): Promise<number> {
 export class PlanLimitError extends Error {
   status = 402;
   billingUrl: string;
-  constructor(message: string, billingUrl = '/api/billing/start?plan=starter') {
+  // The frontend sends the top frame to billingUrl, so it must be the
+  // plan-picker PAGE, never the /api/billing/start route: a top-level
+  // navigation carries no session token and that route sits behind
+  // validateAuthenticatedSession (blank page — the review failure).
+  constructor(message: string, billingUrl = '/billing') {
     super(message);
     this.name = 'PlanLimitError';
     this.billingUrl = billingUrl;
@@ -67,7 +71,7 @@ export async function requireFeature(
     const min = FEATURE_MIN_PLAN[feature];
     throw new PlanLimitError(
       `This feature requires the ${PLANS[min].name} plan or higher. You're on ${PLANS[plan].name}.`,
-      `/api/billing/start?plan=${min}`,
+      `/billing?shop=${ctx.shopDomain}`,
     );
   }
 }
@@ -87,11 +91,10 @@ export async function requireSkuCapacity(
   if (!Number.isFinite(limit)) return;
   const used = await countTrackedSkus(ctx.shopId);
   if (used >= limit) {
-    const next = plan === 'free' ? 'starter' : 'growth';
     throw new PlanLimitError(
       `Your ${PLANS[plan].name} plan covers ${limit} SKUs and you're tracking ${used}. ` +
         `Upgrade to add more.`,
-      `/api/billing/start?plan=${next}`,
+      `/billing?shop=${ctx.shopDomain}`,
     );
   }
 }

@@ -73,9 +73,9 @@ mutation ProductUpdate($input: ProductInput!) {
 """
 
 _VARIANT_UPDATE = """
-mutation ProductVariantUpdate($input: ProductVariantInput!) {
-  productVariantUpdate(input: $input) {
-    productVariant { id }
+mutation ProductVariantsBulkUpdate($productId: ID!, $variants: [ProductVariantsBulkInput!]!) {
+  productVariantsBulkUpdate(productId: $productId, variants: $variants) {
+    productVariants { id }
     userErrors { field message }
   }
 }
@@ -242,10 +242,17 @@ class ShopifyGraphQLClient:
         data = self._post(_PRODUCT_UPDATE, {"input": {"id": gid, "descriptionHtml": description_html}})
         return not data["productUpdate"]["userErrors"]
 
-    def update_variant_barcode(self, variant_id: str, barcode: str) -> bool:
-        gid = f"gid://shopify/ProductVariant/{variant_id}"
-        data = self._post(_VARIANT_UPDATE, {"input": {"id": gid, "barcode": barcode}})
-        return not data["productVariantUpdate"]["userErrors"]
+    def update_variant_barcode(self, product_id: str, variant_id: str, barcode: str) -> bool:
+        # productVariantUpdate was removed from the Admin API (2025-04+);
+        # productVariantsBulkUpdate is its replacement and needs the
+        # owning product's id alongside each variant.
+        data = self._post(_VARIANT_UPDATE, {
+            "productId": f"gid://shopify/Product/{product_id}",
+            "variants": [
+                {"id": f"gid://shopify/ProductVariant/{variant_id}", "barcode": barcode}
+            ],
+        })
+        return not data["productVariantsBulkUpdate"]["userErrors"]
 
     def update_image_alt(self, image_id: str, product_id: str, alt: str) -> bool:
         data = self._post(_IMAGE_UPDATE, {

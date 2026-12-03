@@ -208,6 +208,13 @@ api.get('/billing/status', async (req, res, next) => {
   }
 });
 
+/**
+ * Billing start, called by the embedded frontend with an authenticated
+ * (session-token) fetch. A top-level navigation here carries no session
+ * token and dies on a blank page behind validateAuthenticatedSession —
+ * that is exactly what App Store review hit. So: return the confirmation
+ * URL as JSON and let the frontend send the top frame to it.
+ */
 api.get('/billing/start', async (req, res, next) => {
   try {
     const ctx = reqCtx(req);
@@ -227,7 +234,7 @@ api.get('/billing/start', async (req, res, next) => {
         console.warn('[billing] downgrade cancel failed:', (err as Error).message);
       }
       await setPlan(ctx.shopId, 'free');
-      res.redirect(`/?shop=${ctx.shopDomain}`);
+      res.json({ ok: true, plan: 'free' });
       return;
     }
     const confirmationUrl = await createSubscription(
@@ -236,7 +243,7 @@ api.get('/billing/start', async (req, res, next) => {
       plan,
       `${config.host}/api/billing/callback?shop=${ctx.shopDomain}&plan=${plan}`,
     );
-    res.redirect(302, confirmationUrl);
+    res.json({ confirmationUrl });
   } catch (err) {
     next(err);
   }

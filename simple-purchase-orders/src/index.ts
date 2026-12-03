@@ -62,6 +62,12 @@ app.get('/media/screencast.mp4', (_req, res) => {
   res.sendFile(join(__dirname, '..', 'media', 'screencast.mp4'));
 });
 
+// Review proof screenshot (public) — same pattern as the other apps:
+// the App Store review "proof of resolution" link points here.
+app.get('/media/proof-fix.png', (_req, res) => {
+  res.sendFile(join(__dirname, '..', 'media', 'proof-fix.png'));
+});
+
 // Embedded frontend (built by `npm run build` in web/).
 const webDist = join(__dirname, '..', 'web', 'dist');
 if (existsSync(webDist)) {

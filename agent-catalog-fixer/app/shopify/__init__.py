@@ -32,7 +32,7 @@ class ShopifyClient(Protocol):
     def update_product_description(self, product_id: str, description_html: str) -> bool:
         ...
 
-    def update_variant_barcode(self, variant_id: str, barcode: str) -> bool:
+    def update_variant_barcode(self, product_id: str, variant_id: str, barcode: str) -> bool:
         ...
 
     def update_image_alt(self, image_id: str, product_id: str, alt: str) -> bool:
