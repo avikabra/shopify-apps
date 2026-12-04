@@ -1,0 +1,22 @@
+# Render deploy config for Simple Purchase Orders (Docker, free plan).
+# Secret values live in ~/.jarvis-secrets/railway-env-inventory.json ("po"),
+# except DATABASE_URL (see below).
+# DEBUG_KEY is deliberately NOT set: it was a debug backdoor in the old
+# Railway deployment and must never be carried over.
+services:
+  - type: web
+    name: simple-purchase-orders
+    runtime: docker
+    plan: free
+    region: virginia
+    rootDir: simple-purchase-orders
+    healthCheckPath: /api/config # PO has no /health route; /api/config is public and returns 200 JSON
+    envVars:
+      - key: HOST
+        sync: false # https://simple-purchase-orders.onrender.com
+      - key: DATABASE_URL
+        sync: false # Neon pooled URL (jarvis-secrets/neon-shopify.json) with schema param added: ?schema=po (or &schema=po if the URL already has query params) — NOT the dead Railway-internal URL in the inventory
+      - key: SHOPIFY_API_KEY
+        sync: false
+      - key: SHOPIFY_API_SECRET
+        sync: false

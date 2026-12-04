@@ -1,0 +1,14 @@
+{
+  "buildCommand": "for p in media-b64/*.b64.000; do n=$(basename \"$p\" | sed 's/\\.b64\\.000$//'); cat media-b64/$n.b64.* | base64 -d > app/static/$n; done",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index.py"
+    }
+  ]
+}

@@ -26,9 +26,10 @@ No forecasting models, no ERP complexity, no per-user pricing. Just the purchase
 **Pricing:** flat monthly plans based on how many SKUs you manage — not users, not orders, not revenue.
 
 ## Pricing plans
+- **Free — $0/month**: Up to 50 SKUs. Suppliers and purchase orders for tiny catalogs. (Added 2026-12-04 to match the code: src/lib/plans.ts has three tiers, Free/Starter/Growth.)
 - **Starter — $9/month**: Up to 200 SKUs. Suppliers, purchase orders, low-stock alerts, daily digest.
 - **Growth — $19/month**: Unlimited SKUs. Everything in Starter, plus stock transfers and priority support.
-- 14-day free trial on both plans.
+- 14-day free trial on both paid plans.
 
 ## Key features (bullets for listing)
 - Supplier management with SKU linking

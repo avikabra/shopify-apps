@@ -1,37 +1,29 @@
-# Render deploy config (render.yaml). Connect the repo, Render picks this up.
-# Set the secret env vars in the Render dashboard after first deploy.
+# Render deploy config for Simple Returns (Docker, free plan).
+# Used when the service is created from this repo with rootDir simple-returns,
+# or as the record of the exact env set for an API-created service.
+# Secret values live in ~/.jarvis-secrets/railway-env-inventory.json ("returns").
+# Deploy notes: see ../deploy/PARTNER_DASHBOARD_CHECKLIST.md.
 services:
   - type: web
     name: simple-returns
     runtime: docker
-    plan: starter
+    plan: free
+    region: virginia
     healthCheckPath: /health
     envVars:
-      - key: PORT
-        value: 8000
       - key: SHOPIFY_CLIENT_MODE
         value: real
-      - key: SHIPPING_PROVIDER
-        value: real
-      - key: EMAIL_PROVIDER
-        value: smtp
       - key: SKIP_AUTO_CREATE_TABLES
-        value: 1
+        value: 1 # Dockerfile CMD runs `alembic upgrade head` before uvicorn
       - key: APP_URL
-        sync: false # set to https://<your-app>.onrender.com after deploy
+        sync: false # https://simple-returns.onrender.com
       - key: DATABASE_URL
-        sync: false # e.g. postgresql+psycopg://... (Render Postgres)
+        sync: false # Neon pooled URL (jarvis-secrets/neon-shopify.json) + ?options=-csearch_path%3Dreturns — NOT the dead Railway-internal URL in the inventory
       - key: SHOPIFY_API_KEY
         sync: false
       - key: SHOPIFY_API_SECRET
         sync: false
       - key: ENCRYPTION_KEY
-        sync: false # `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`
-      - key: EASYPOST_API_KEY
         sync: false
-      - key: SMTP_HOST
-        sync: false
-      - key: SMTP_USERNAME
-        sync: false
-      - key: SMTP_PASSWORD
-        sync: false
+      # Optional production extras (safe defaults if unset: mock shipping, console email):
+      # SHIPPING_PROVIDER=real + EASYPOST_API_KEY, EMAIL_PROVIDER=smtp + SMTP_HOST/SMTP_USERNAME/SMTP_PASSWORD
