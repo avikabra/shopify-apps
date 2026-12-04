@@ -1,0 +1,1 @@
+{"buildCommand":"npx prisma generate && npm run build && npm run build:web","functions":{"api/index.ts":{"maxDuration":60}},"rewrites":[{"destination":"/api/index.ts","source":"/(.*)"}]}
